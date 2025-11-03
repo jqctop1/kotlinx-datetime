@@ -44,7 +44,7 @@ internal class ParserStructure<in Output>(
 // TODO: O(size of the resulting parser ^ 2), but can be O(size of the resulting parser)
 internal fun <T> List<ParserStructure<T>>.concat(): ParserStructure<T> {
     fun <T> ParserStructure<T>.append(other: ParserStructure<T>): ParserStructure<T> = if (followedBy.isEmpty()) {
-        ParserStructure(operations + other.operations, other.followedBy)
+        ParserStructure(ConcatenatedListView(operations, other.operations), other.followedBy)
     } else {
         ParserStructure(operations, followedBy.map { it.append(other) })
     }
