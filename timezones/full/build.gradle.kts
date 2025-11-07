@@ -7,6 +7,7 @@ import com.github.gradle.node.npm.task.NpmTask
 import com.github.gradle.node.npm.task.NpxTask
 import org.jetbrains.kotlin.gradle.targets.js.dsl.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.targets.js.npm.NpmResolverPlugin
+import java.net.URI
 import java.util.*
 
 plugins {
@@ -55,11 +56,13 @@ val generateZoneInfo by tasks.registering {
 }
 
 kotlin {
-    @OptIn(ExperimentalWasmDsl::class)
+    /*@OptIn(ExperimentalWasmDsl::class)
     wasmWasi {
         nodejs()
         NpmResolverPlugin.apply(project) //Workaround KT-66373
-    }
+    }*/
+
+    ohosArm64()
 
     sourceSets.all {
         val suffixIndex = name.indexOfLast { it.isUpperCase() }
@@ -84,8 +87,8 @@ kotlin {
             }
         }
 
-        val wasmWasiMain by getting {
+        /*val wasmWasiMain by getting {
             languageSettings.optIn("kotlinx.datetime.internal.InternalDateTimeApi")
-        }
+        }*/
     }
 }

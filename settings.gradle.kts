@@ -1,8 +1,9 @@
 pluginManagement {
     repositories {
+        gradlePluginPortal()
         maven(url = "https://maven.pkg.jetbrains.space/kotlin/p/kotlinx/maven")
         mavenCentral()
-        gradlePluginPortal()
+        maven("https://mirrors.tencent.com/nexus/repository/maven-public/")
     }
     val dokkaVersion: String by settings
     val benchmarksVersion: String by settings
@@ -16,9 +17,10 @@ rootProject.name = "Kotlin-DateTime-library"
 
 include(":core")
 project(":core").name = "kotlinx-datetime"
-include(":timezones/full")
-project(":timezones/full").name = "kotlinx-datetime-zoneinfo"
-include(":serialization")
-project(":serialization").name = "kotlinx-datetime-serialization"
-include(":benchmarks")
-
+//include(":timezones/full")
+//project(":timezones/full").name = "kotlinx-datetime-zoneinfo"
+//include(":serialization")
+//project(":serialization").name = "kotlinx-datetime-serialization"
+//include(":js-without-timezones")
+//project(":js-without-timezones").name = "kotlinx-datetime-js-test-without-timezones"
+//include(":benchmarks")

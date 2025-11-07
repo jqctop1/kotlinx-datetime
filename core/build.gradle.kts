@@ -6,7 +6,9 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintWriter
 import org.jetbrains.dokka.gradle.AbstractDokkaLeafTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
 import org.jetbrains.kotlin.konan.target.Family
+import java.net.URI
 
 plugins {
     kotlin("multiplatform")
@@ -14,6 +16,18 @@ plugins {
     id("org.jetbrains.dokka")
     `maven-publish`
     id("org.jetbrains.kotlinx.kover")
+}
+
+publishing {
+    repositories {
+        maven {
+            url = URI(findProperty("RELEASE_REPOSITORY_URL").toString())//mavenRepositoryUri()
+            credentials {
+                username = findProperty("REPOSITORY_USERNAME").toString()//getSensitiveProperty("libs.sonatype.user")
+                password = findProperty("REPOSITORY_PASSWORD").toString()//getSensitiveProperty("libs.sonatype.password")
+            }
+        }
+    }
 }
 
 mavenPublicationsPom {
@@ -35,57 +49,55 @@ java {
 kotlin {
     explicitApi()
 
-    infra {
-        common("tzfile") {
-            // Tiers are in accordance with <https://kotlinlang.org/docs/native-target-support.html>
-            common("tzdbOnFilesystem") {
-                common("linux") {
-                    // Tier 1
-                    target("linuxX64")
-                    // Tier 2
-                    target("linuxArm64")
-                    // Tier 4 (deprecated, but still in demand)
-                    target("linuxArm32Hfp")
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("commonKotlin") {
+                group("commonJs") {
+                    withJs()
+                    withWasmJs()
                 }
-                common("darwin") {
-                    common("darwinDevices") {
-                        // Tier 1
-                        target("macosX64")
-                        target("macosArm64")
-                        // Tier 2
-                        target("watchosX64")
-                        target("watchosArm32")
-                        target("watchosArm64")
-                        target("tvosX64")
-                        target("tvosArm64")
-                        target("iosArm64")
-                        // Tier 3
-                        target("watchosDeviceArm64")
+                withWasmWasi()
+                group("native") {
+                    group("tzfile") {
+                        group("tzdbOnFilesystem") {
+                            group("linux") {
+                                withLinux()
+                                withOhosArm64()
+                            }
+//                            group("darwin") {
+//                                group("darwinDevices") {
+//                                    withMacosX64()
+//                                    withMacosArm64()
+//                                    withWatchosX64()
+//                                    withWatchosArm32()
+//                                    withWatchosArm64()
+//                                    withTvosX64()
+//                                    withTvosArm64()
+//                                    withIosArm64()
+//                                    withWatchosDeviceArm64()
+//                                }
+//                                group("darwinSimulator") {
+//                                    withIosSimulatorArm64()
+//                                    withIosX64()
+//                                    withWatchosSimulatorArm64()
+//                                    withTvosSimulatorArm64()
+//                                }
+//                            }
+                        }
+                        group("androidNative") {
+                            withAndroidNative()
+                        }
                     }
-                    common("darwinSimulator") {
-                        // Tier 1
-                        target("iosSimulatorArm64")
-                        target("iosX64")
-                        // Tier 2
-                        target("watchosSimulatorArm64")
-                        target("tvosSimulatorArm64")
+                    group("windows") {
+                       // withMingw()
                     }
                 }
             }
-            common("androidNative") {
-                target("androidNativeArm32")
-                target("androidNativeArm64")
-                target("androidNativeX86")
-                target("androidNativeX64")
-            }
-        }
-        // Tier 3
-        common("windows") {
-            target("mingwX64")
         }
     }
 
-    jvm {
+    /*jvm {
         attributes {
             attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 8)
         }
@@ -107,7 +119,6 @@ kotlin {
             kotlinOptions {
                 sourceMap = true
                 moduleKind = "umd"
-                metaInfo = true
             }
         }
 //        compilations["main"].apply {
@@ -115,9 +126,9 @@ kotlin {
 //                outputFile = "kotlinx-datetime-tmp.js"
 //            }
 //        }
-    }
+    }*/
 
-    wasmJs {
+    /*wasmJs {
         nodejs {
             testTask {
                 useMocha {
@@ -125,11 +136,39 @@ kotlin {
                 }
             }
         }
-    }
+    }*/
 
-    wasmWasi {
+    /*wasmWasi {
         nodejs()
-    }
+    }*/
+
+    // Tiers are in accordance with <https://kotlinlang.org/docs/native-target-support.html>
+    // Tier 1
+//    macosX64()
+//    macosArm64()
+//    iosSimulatorArm64()
+//    iosX64()
+//    iosArm64()
+    // Tier 2
+    //linuxX64()
+    //linuxArm64()
+    ohosArm64()
+//    watchosSimulatorArm64()
+//    watchosX64()
+//    watchosArm32()
+//    watchosArm64()
+//    tvosSimulatorArm64()
+//    tvosX64()
+//    tvosArm64()
+    // Tier 3
+    //androidNativeArm32()
+    //androidNativeArm64()
+    //androidNativeX86()
+    //androidNativeX64()
+    //mingwX64()
+//    watchosDeviceArm64()
+    // Deprecated
+    //@Suppress("DEPRECATION") linuxArm32Hfp()
 
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     compilerOptions {
@@ -149,9 +188,6 @@ kotlin {
     }
 
     targets.withType<org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget> {
-        compilations["test"].kotlinOptions {
-            freeCompilerArgs += listOf("-trw")
-        }
         if (konanTarget.family == Family.MINGW) {
             compilations["test"].cinterops {
                 create("modern_api") {
@@ -161,6 +197,7 @@ kotlin {
             }
         }
     }
+
     sourceSets {
         commonMain {
             dependencies {
@@ -174,147 +211,99 @@ kotlin {
             }
         }
 
-        val jvmMain by getting {
-        }
-
-        val jvmTest by getting {
-        }
-
-        val commonJsMain by creating {
-            dependsOn(commonMain.get())
+        /*val commonJsMain by getting {
             dependencies {
                 api("org.jetbrains.kotlinx:kotlinx-serialization-core:$serializationVersion")
                 implementation(npm("@js-joda/core", "3.2.0"))
             }
-        }
+        }*/
 
-        val commonJsTest by creating {
-            dependsOn(commonTest.get())
+        /*val commonJsTest by getting {
             dependencies {
                 implementation(npm("@js-joda/timezone", "2.3.0"))
             }
-        }
+        }*/
 
-        val jsMain by getting {
-            dependsOn(commonJsMain)
-        }
-
-        val jsTest by getting {
-            dependsOn(commonJsTest)
-        }
-
-        val wasmJsMain by getting {
-            dependsOn(commonJsMain)
-        }
-
-        val wasmJsTest by getting {
-            dependsOn(commonJsTest)
-        }
-
-        val commonKotlinMain by creating {
-            dependsOn(commonMain.get())
+        val commonKotlinMain by getting {
             dependencies {
                 api("org.jetbrains.kotlinx:kotlinx-serialization-core:$serializationVersion")
             }
         }
 
-        val commonKotlinTest by creating {
-            dependsOn(commonTest.get())
-        }
-
-        val nativeMain by getting {
-            dependsOn(commonKotlinMain)
-        }
-
-        val nativeTest by getting {
-            dependsOn(commonKotlinTest)
-        }
-
-        val wasmWasiMain by getting {
-            dependsOn(commonKotlinMain)
-        }
-
-        val wasmWasiTest by getting {
-            dependsOn(commonKotlinTest)
+        /*val wasmWasiTest by getting {
             dependencies {
                 runtimeOnly(project(":kotlinx-datetime-zoneinfo"))
             }
-        }
-
-        val darwinMain by getting {
-        }
-
-        val darwinTest by getting {
-        }
+        }*/
     }
 }
 
 tasks {
-    val jvmTest by existing(Test::class) {
+    /*val jvmTest by existing(Test::class) {
         // maxHeapSize = "1024m"
-    }
+    }*/
 
-    val compileJavaModuleInfo by registering(JavaCompile::class) {
-        val moduleName = "kotlinx.datetime" // this module's name
-        val compileKotlinJvm by getting(KotlinCompile::class)
-        val sourceDir = file("jvm/java9/")
-        val targetDir = compileKotlinJvm.destinationDirectory.map { it.dir("../java9/") }
-
-        // Use a Java 11 compiler for the module info.
-        javaCompiler.set(project.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(modularJavaToolchainVersion)) })
-
-        // Always compile kotlin classes before the module descriptor.
-        dependsOn(compileKotlinJvm)
-
-        // Add the module-info source file.
-        source(sourceDir)
-
-        // Also add the module-info.java source file to the Kotlin compile task.
-        // The Kotlin compiler will parse and check module dependencies,
-        // but it currently won't compile to a module-info.class file.
-        // Note that module checking only works on JDK 9+,
-        // because the JDK built-in base modules are not available in earlier versions.
-        val javaVersion = compileKotlinJvm.kotlinJavaToolchain.javaVersion.getOrNull()
-        if (javaVersion?.isJava9Compatible == true) {
-            logger.info("Module-info checking is enabled; $compileKotlinJvm is compiled using Java $javaVersion")
-            compileKotlinJvm.source(sourceDir)
-        } else {
-            logger.info("Module-info checking is disabled")
-        }
-
-        // Set the task outputs and destination dir
-        outputs.dir(targetDir)
-        destinationDirectory.set(targetDir)
-
-        // Configure JVM compatibility
-        sourceCompatibility = JavaVersion.VERSION_1_9.toString()
-        targetCompatibility = JavaVersion.VERSION_1_9.toString()
-
-        // Set the Java release version.
-        options.release.set(9)
-
-        // Ignore warnings about using 'requires transitive' on automatic modules.
-        // not needed when compiling with recent JDKs, e.g. 17
-        options.compilerArgs.add("-Xlint:-requires-transitive-automatic")
-
-        // Patch the compileKotlinJvm output classes into the compilation so exporting packages works correctly.
-        options.compilerArgs.addAll(listOf("--patch-module", "$moduleName=${compileKotlinJvm.destinationDirectory.get()}"))
-
-        // Use the classpath of the compileKotlinJvm task.
-        // Also ensure that the module path is used instead of classpath.
-        classpath = compileKotlinJvm.libraries
-        modularity.inferModulePath.set(true)
-    }
+//    val compileJavaModuleInfo by registering(JavaCompile::class) {
+//        val moduleName = "kotlinx.datetime" // this module's name
+//        val compileKotlinJvm by getting(KotlinCompile::class)
+//        val sourceDir = file("jvm/java9/")
+//        val targetDir = compileKotlinJvm.destinationDirectory.map { it.dir("../java9/") }
+//
+//        // Use a Java 11 compiler for the module info.
+//        javaCompiler.set(project.javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(modularJavaToolchainVersion)) })
+//
+//        // Always compile kotlin classes before the module descriptor.
+//        dependsOn(compileKotlinJvm)
+//
+//        // Add the module-info source file.
+//        source(sourceDir)
+//
+//        // Also add the module-info.java source file to the Kotlin compile task.
+//        // The Kotlin compiler will parse and check module dependencies,
+//        // but it currently won't compile to a module-info.class file.
+//        // Note that module checking only works on JDK 9+,
+//        // because the JDK built-in base modules are not available in earlier versions.
+//        val javaVersion = compileKotlinJvm.kotlinJavaToolchain.javaVersion.getOrNull()
+//        if (javaVersion?.isJava9Compatible == true) {
+//            logger.info("Module-info checking is enabled; $compileKotlinJvm is compiled using Java $javaVersion")
+//            compileKotlinJvm.source(sourceDir)
+//        } else {
+//            logger.info("Module-info checking is disabled")
+//        }
+//
+//        // Set the task outputs and destination dir
+//        outputs.dir(targetDir)
+//        destinationDirectory.set(targetDir)
+//
+//        // Configure JVM compatibility
+//        sourceCompatibility = JavaVersion.VERSION_1_9.toString()
+//        targetCompatibility = JavaVersion.VERSION_1_9.toString()
+//
+//        // Set the Java release version.
+//        options.release.set(9)
+//
+//        // Ignore warnings about using 'requires transitive' on automatic modules.
+//        // not needed when compiling with recent JDKs, e.g. 17
+//        options.compilerArgs.add("-Xlint:-requires-transitive-automatic")
+//
+//        // Patch the compileKotlinJvm output classes into the compilation so exporting packages works correctly.
+//        options.compilerArgs.addAll(listOf("--patch-module", "$moduleName=${compileKotlinJvm.destinationDirectory.get()}"))
+//
+//        // Use the classpath of the compileKotlinJvm task.
+//        // Also ensure that the module path is used instead of classpath.
+//        classpath = compileKotlinJvm.libraries
+//        modularity.inferModulePath.set(true)
+//    }
 
     // Configure the JAR task so that it will include the compiled module-info class file.
-    val jvmJar by existing(Jar::class) {
-        manifest {
-            attributes("Multi-Release" to true)
-        }
-        from(compileJavaModuleInfo.map { it.destinationDirectory }) {
-            into("META-INF/versions/9/")
-        }
-    }
+//    val jvmJar by existing(Jar::class) {
+//        manifest {
+//            attributes("Multi-Release" to true)
+//        }
+//        from(compileJavaModuleInfo.map { it.destinationDirectory }) {
+//            into("META-INF/versions/9/")
+//        }
+//    }
 
     // Workaround for https://youtrack.jetbrains.com/issue/KT-58303:
     // the `clean` task can't delete the expanded.lock file on Windows as it's still held by Gradle, failing the build

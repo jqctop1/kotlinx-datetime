@@ -9,7 +9,7 @@ infra {
     }
     publishing {
         include(":kotlinx-datetime")
-        include(":kotlinx-datetime-zoneinfo")
+        //include(":kotlinx-datetime-zoneinfo")
         libraryRepoUrl = "https://github.com/Kotlin/kotlinx-datetime"
         sonatype {
             libraryStagingRepoDescription = project.name
@@ -24,10 +24,15 @@ allprojects {
     repositories {
         addTrainRepositories(project)
         mavenCentral()
+        maven("https://mirrors.tencent.com/nexus/repository/maven-public/")
+        mavenLocal()
     }
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
         // outputs the compiler version to logs so we can check whether the train configuration applied
         kotlinOptions.freeCompilerArgs += "-version"
+    }
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile>().configureEach {
+        compilerOptions { freeCompilerArgs.add("-Xjvm-default=disable") }
     }
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.Kotlin2JsCompile>().configureEach {
         compilerOptions { freeCompilerArgs.add("-Xpartial-linkage-loglevel=ERROR") }
@@ -56,5 +61,5 @@ kover {
 
 dependencies {
     kover(project(":kotlinx-datetime"))
-    kover(project(":kotlinx-datetime-serialization"))
+    //kover(project(":kotlinx-datetime-serialization"))
 }
